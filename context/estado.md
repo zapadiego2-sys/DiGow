@@ -1,6 +1,8 @@
 # Estado
 
-**Fase actual:** tercera etapa construida: costeo administrable (unidades, fórmulas, catálogo de productos y sub-ítems), condiciones con versiones, separación estricta de roles y flujo del analista en dos pasos. `typecheck`, `lint`, `test` (610 pruebas) y `build` pasan. Falta la revisión visual en un navegador.
+**Fase actual:** auditoría integral terminada el 2026-12-05 (`context/auditoria-2026-12-05.md`); se espera autorización para la Fase 1. La tercera etapa (costeo administrable, condiciones con versiones y flujo del analista en dos pasos) está construida y `typecheck`, `lint`, `test` (610 pruebas) y `build` pasan.
+
+**Hallazgo crítico de la auditoría:** la separación de roles solo existe en la interfaz. Sin servidor, los costos llegan al navegador del cotizador y la sesión se puede suplantar. Ver H01–H03 del informe.
 
 ## Fases
 
@@ -26,6 +28,10 @@
 - [x] 19. **Flujo del analista:** Aprobar medidas y Aprobar costos, con validación por paso y cantidades calculadas desde las medidas.
 
 ## Pendientes
+
+- Decidir servidor y base de datos y autorizar la Fase 1 del plan de la auditoría (sección 12 del informe). Las fases 1 a 7 requieren autorización expresa una por una.
+- Responder las 12 preguntas de la sección 15 del informe.
+- Agregar en el panel de Render la reescritura `/*` → `/index.html` (H09): los enlaces directos siguen dando 404.
 
 - Revisar en un navegador las pantallas nuevas (ingreso, mis tareas, panel del flujo, administración, carga de materiales) en móvil y escritorio, y pasarlas por `better-interface`. No se pudo abrir Chrome contra el servidor local en esta sesión.
 - Backend: hoy cada navegador tiene sus propios usuarios y cotizaciones, así que el flujo asesor → analista solo se puede probar en un mismo equipo, cambiando de usuario.
