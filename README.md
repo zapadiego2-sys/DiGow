@@ -110,10 +110,10 @@ Las pantallas dependen solo de las interfaces de `src/domain/ports.ts`, y la imp
    - **Sin conexión.** `src/app/Providers.tsx` usa `networkMode: 'always'` porque los mocks no necesitan red. Con una API, usa `'online'` o agrega una cola de escritura; decide también si el mensaje de `src/app/Shell.tsx` sigue siendo cierto.
    - **Reintentos.** `retry` está en `false`. Con una API conviene reintentar los fallos de red.
    - **Restablecer datos.** "Restablecer datos de prueba" (`src/features/settings/SettingsScreen.tsx`) deja de tener sentido: retira la pantalla y `DemoDataControl`.
-   - **Fotos.** Hoy se guardan como data URL dentro de la cotización. `photoUrl` admite una URL normal, así que puedes subirlas aparte y guardar solo la dirección.
+   - **Fotos.** Hoy se guardan como data URL dentro de cada ítem (`photos`, hasta 6). La lista admite URL normales, así que puedes subirlas aparte y guardar solo la dirección.
    - **Vista para el cliente.** Si la API la sirve aparte, el endpoint debe devolver la forma de `ClientQuoteView`, sin costos, factores, utilidad ni notas.
    - **Generación de ids.** La asignan los repositorios, así que la API puede generarlos.
-   - **Permisos en el servidor.** La interfaz oculta lo que el rol no permite, pero la API debe validar cada permiso y no enviar costos a quien no tiene `quotes.costing` (hoy lo recorta `withoutCosts` en el navegador). Los motores de `src/domain/workflow.ts`, `gates.ts` y `formula.ts` son puros y se pueden reutilizar del lado del servidor.
+   - **Permisos en el servidor.** La interfaz oculta lo que el rol no permite, pero la API debe validar cada permiso y no enviar costos a quien no tiene `quotes.costing` (hoy lo recorta `withoutCosts` en el navegador). Al guardar debe hacer lo que hoy simula `MockQuoteRepository`: tomar el tipo y las medidas del ítem del catálogo y descartar precios y costos de quien no tiene ese permiso. Los motores de `src/domain/workflow.ts`, `gates.ts` y `formula.ts` son puros y se pueden reutilizar del lado del servidor.
    - **Usuarios de prueba.** `src/app/routes.tsx` ofrece las cuentas de la semilla en la pantalla de ingreso; quítalas al usar usuarios reales.
 
 El importador de `.xlsx` funciona en el navegador y no depende de los mocks. Se puede cambiar de la misma forma, con otra implementación de `QuoteImporter`.

@@ -454,13 +454,14 @@ function readItem(
 
   return {
     id: createId(),
-    // El archivo no trae catálogo ni tipo de producto: se clasifica al aprobar medidas.
+    // El archivo no trae producto del catálogo: el analista lo elige antes de aprobar medidas.
     catalogItemId: null,
     kind: null,
+    measures: null,
     predictive: true,
     product,
     description,
-    photoUrl: readPhoto(reader, workbook, worksheet, row, layout),
+    photos: photosOf(readPhoto(reader, workbook, worksheet, row, layout)),
     width: readMeasure(reader, cellOf('width'), row, 'el ancho'),
     height: readMeasure(reader, cellOf('height'), row, 'el alto'),
     depth: readMeasure(reader, cellOf('depth'), row, 'la profundidad'),
@@ -597,4 +598,8 @@ export function parseWorkbook(workbook: Workbook): QuoteImportResult {
     workflow: null,
   };
   return { draft, warnings: reader.warnings };
+}
+
+function photosOf(photo: string | null): string[] {
+  return photo ? [photo] : [];
 }

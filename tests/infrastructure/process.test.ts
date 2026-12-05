@@ -188,6 +188,7 @@ function completeDraft() {
     items: [
       {
         ...createEmptyItem('item-completo'),
+        catalogItemId: 'cat-aviso',
         product: 'Aviso',
         kind: 'external' as const,
         width: 100,

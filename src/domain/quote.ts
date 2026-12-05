@@ -2,7 +2,9 @@ import type { ProductKind } from './catalog';
 import { conditionsFrom, type ConditionsRef, type ConditionsTemplate } from './conditions';
 import { linesCost, sum, type CostLine } from './cost';
 import {
+  ALL_MEASURES,
   emptyFieldValue,
+  type ItemMeasures,
   type QuoteCustomField,
   type QuoteTemplate,
   type QuoteTemplateRef,
@@ -42,13 +44,16 @@ export interface QuoteItem {
   id: string;
   /** null si el producto se escribió a mano. */
   catalogItemId: string | null;
-  /** null mientras no se clasifique; aprobar medidas lo exige. */
+  /** Copia del tipo del producto del catálogo; null sin producto. Solo lo define el catálogo. */
   kind: ProductKind | null;
+  /** Medidas que exige el producto del catálogo; null usa las de la plantilla. */
+  measures: ItemMeasures | null;
   /** Si cuenta para el modelo predictivo. */
   predictive: boolean;
   product: string;
   description: string;
-  photoUrl: string | null;
+  /** Fotos del ítem como URL o data URL, en el orden en que se agregaron. */
+  photos: string[];
   /** null significa dato faltante; nunca se reemplaza por un valor inventado. */
   width: number | null;
   height: number | null;
@@ -135,15 +140,27 @@ export function quoteProfit(quote: Pick<Quote, 'items'>): number {
   return sum(quote.items.map((item) => itemUnitProfit(item) * (item.quantity ?? 0)));
 }
 
+/** Fotos por ítem: el almacenamiento local es pequeño y cada foto ocupa espacio. */
+export const MAX_ITEM_PHOTOS = 6;
+
+/** Medidas que se muestran y se exigen en un ítem: las de su producto o, si no tiene, las de la plantilla. */
+export function itemMeasures(
+  item: Pick<QuoteItem, 'measures'>,
+  templateMeasures: ItemMeasures | null | undefined,
+): ItemMeasures {
+  return item.measures ?? templateMeasures ?? ALL_MEASURES;
+}
+
 export function createEmptyItem(id: string): QuoteItem {
   return {
     id,
     catalogItemId: null,
     kind: null,
+    measures: null,
     predictive: true,
     product: '',
     description: '',
-    photoUrl: null,
+    photos: [],
     width: null,
     height: null,
     depth: null,

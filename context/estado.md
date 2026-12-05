@@ -1,6 +1,6 @@
 # Estado
 
-**Fase actual:** auditoría integral terminada el 2026-12-05 (`context/auditoria-2026-12-05.md`); se espera autorización para la Fase 1. La tercera etapa (costeo administrable, condiciones con versiones y flujo del analista en dos pasos) está construida y `typecheck`, `lint`, `test` (610 pruebas) y `build` pasan.
+**Fase actual:** auditoría integral terminada el 2026-12-05 (`context/auditoria-2026-12-05.md`); se espera autorización para la Fase 1. Después se ajustó el formulario del cotizador (paso 20). `typecheck`, `lint`, `test` (624 pruebas) y `build` pasan.
 
 **Hallazgo crítico de la auditoría:** la separación de roles solo existe en la interfaz. Sin servidor, los costos llegan al navegador del cotizador y la sesión se puede suplantar. Ver H01–H03 del informe.
 
@@ -26,6 +26,7 @@
 - [x] 17. **Sub-ítems:** costos propios por sub-ítem y apartado de sub-ítems sugeridos.
 - [x] 18. **Condiciones con versiones:** plantillas de condiciones comerciales; la cotización conserva la versión aplicada.
 - [x] 19. **Flujo del analista:** Aprobar medidas y Aprobar costos, con validación por paso y cantidades calculadas desde las medidas.
+- [x] 20. **Formulario del cotizador:** el tipo y las medidas exigidas salen del producto del catálogo (sin selector de tipo ni producto escrito a mano); varias fotos por ítem; el repositorio aplica tipo del catálogo y bloqueo de precios y costos como lo hará el servidor.
 
 ## Pendientes
 

@@ -13,6 +13,7 @@ export interface ClientQuoteItem {
   id: string;
   product: string;
   description: string;
+  /** La primera foto del ítem; las demás son de trabajo interno. */
   photoUrl: string | null;
   width: number | null;
   height: number | null;
@@ -60,7 +61,7 @@ export function toClientQuoteView(quote: Quote): ClientQuoteView {
       id: item.id,
       product: item.product,
       description: item.description,
-      photoUrl: item.photoUrl,
+      photoUrl: item.photos[0] ?? null,
       width: item.width,
       height: item.height,
       depth: item.depth,

@@ -50,7 +50,7 @@ describe('almacenamiento versionado', () => {
     const store = createMemoryStore();
     const { quoteWriter } = createMockServices(store, instant);
     await quoteWriter.duplicate(SEED_IDS.cart);
-    expect(store.getItem('cotizador:quotes:v3')).toContain('Carrito Demo (copia)');
+    expect(store.getItem('cotizador:quotes:v4')).toContain('Carrito Demo (copia)');
   });
 
   it('migra las cotizaciones v1 agregando autor, plantilla, campos y flujo vacíos', async () => {

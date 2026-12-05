@@ -1,6 +1,6 @@
 import { lineCost } from './cost';
-import type { Quote, QuoteItem } from './quote';
-import { ALL_MEASURES, type ItemMeasures } from './template';
+import { itemMeasures, type Quote, type QuoteItem } from './quote';
+import type { ItemMeasures } from './template';
 import type { StepGate } from './workflow';
 
 const MEASURE_NAMES: Record<keyof ItemMeasures, string> = {
@@ -15,12 +15,14 @@ function itemName(item: QuoteItem, index: number): string {
 
 function measureProblems(quote: Pick<Quote, 'items' | 'template'>): string[] {
   if (quote.items.length === 0) return ['Agrega al menos un ítem.'];
-  const required = quote.template?.measures ?? ALL_MEASURES;
   const problems: string[] = [];
   quote.items.forEach((item, index) => {
     const name = itemName(item, index);
+    const required = itemMeasures(item, quote.template?.measures);
     if (!item.product.trim()) problems.push(`${name}: escribe el producto.`);
-    if (!item.kind) problems.push(`${name}: clasifica el tipo de producto.`);
+    if (!item.catalogItemId || !item.kind) {
+      problems.push(`${name}: elige un producto del catálogo.`);
+    }
     if (!item.quantity) problems.push(`${name}: escribe la cantidad.`);
     for (const key of Object.keys(MEASURE_NAMES) as (keyof ItemMeasures)[]) {
       if (required[key] && !item[key]) problems.push(`${name}: falta ${MEASURE_NAMES[key]}.`);

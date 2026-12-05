@@ -21,6 +21,7 @@ import {
   MockAuthenticator,
   MockRoleCatalog,
   MockUserDirectory,
+  sessionFor,
   type AccessCollections,
 } from './accessRepositories';
 import { simulate, type MockBehavior } from './behavior';
@@ -36,6 +37,7 @@ import {
   MockWorkflowCatalog,
 } from './processRepositories';
 import {
+  catalogItemMigrations,
   materialMigrations,
   quoteMigrations,
   templateMigrations,
@@ -55,12 +57,17 @@ export function createMockServices(store: KeyValueStore, behavior: MockBehavior)
     migrations: Record<number, (data: unknown) => unknown> = {},
   ) => createVersionedCollection<T>({ store, name, version, seed, migrations });
 
-  const quotes = collection<Quote>('quotes', seedQuotes, 3, quoteMigrations);
+  const quotes = collection<Quote>('quotes', seedQuotes, 4, quoteMigrations);
   const materials = collection<Material>('materials', seedMaterials, 2, materialMigrations);
   const templates = collection<QuoteTemplate>('templates', seedTemplates, 2, templateMigrations);
   const formulas = collection<CostFormula>('formulas', seedFormulas);
   const conditions = collection<ConditionsTemplate>('conditions', seedConditions);
-  const catalogItems = collection<CatalogItem>('catalog-items', seedCatalogItems);
+  const catalogItems = collection<CatalogItem>(
+    'catalog-items',
+    seedCatalogItems,
+    2,
+    catalogItemMigrations,
+  );
   const catalogSubItems = collection<CatalogSubItem>('catalog-subitems', seedCatalogSubItems);
   const access: AccessCollections = {
     users: collection<User>('users', seedUsers, 2, userMigrations),
@@ -70,7 +77,13 @@ export function createMockServices(store: KeyValueStore, behavior: MockBehavior)
     workflows: collection<Workflow>('workflows', seedWorkflows, 2, workflowMigrations),
   };
 
-  const quoteRepository = new MockQuoteRepository(quotes, behavior);
+  const quoteRepository = new MockQuoteRepository(quotes, behavior, {
+    session: () => {
+      const [current] = access.session.read();
+      return current ? sessionFor(access, current.userId) : null;
+    },
+    catalogItems: () => catalogItems.read(),
+  });
   // La sesión se conserva: el usuario sigue dentro si existe en los datos de prueba.
   const resettable = [
     quotes,

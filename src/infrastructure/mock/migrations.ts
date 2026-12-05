@@ -1,7 +1,7 @@
 import type { User } from '@/domain/access';
 import type { Material } from '@/domain/material';
 import type { Quote, QuoteItem } from '@/domain/quote';
-import type { QuoteTemplate } from '@/domain/template';
+import { ALL_MEASURES, type QuoteTemplate } from '@/domain/template';
 import type { Workflow, WorkflowStep } from '@/domain/workflow';
 import { CONDITIONS_IDS } from '../seed/processSeed';
 
@@ -58,7 +58,26 @@ const quotesV2: (data: unknown) => unknown = (data) =>
     };
   });
 
-export const quoteMigrations = { 1: quotesV1, 2: quotesV2 };
+/**
+ * v4 cambia la foto única por una lista y agrega las medidas del producto. Las medidas quedan
+ * en null, que usa las de la plantilla como antes; se copian del catálogo al guardar el ítem.
+ */
+const quotesV3: (data: unknown) => unknown = (data) =>
+  rows(data).map((quote) => ({
+    ...quote,
+    items: (quote.items as Rows).map(({ photoUrl, ...item }) => ({
+      ...item,
+      measures: null,
+      photos: typeof photoUrl === 'string' && photoUrl ? [photoUrl] : [],
+    })),
+  }));
+
+export const quoteMigrations = { 1: quotesV1, 2: quotesV2, 3: quotesV3 };
+
+/** v2 agrega las medidas que exige cada producto; antes se pedían todas. */
+export const catalogItemMigrations = {
+  1: (data: unknown) => rows(data).map((item) => ({ measures: { ...ALL_MEASURES }, ...item })),
+};
 
 /** v2 agrega la unidad y la regla de cantidad. Antes, láminas y costos directos iban por cm². */
 export const materialMigrations = {

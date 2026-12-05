@@ -34,7 +34,7 @@ describe('cotizador sin valores monetarios', () => {
     expect(screen.getByText(/Los precios los define el analista/)).toBeInTheDocument();
 
     await user.click(screen.getAllByRole('button', { name: 'Agregar ítem' })[0]!);
-    await screen.findByRole('textbox', { name: 'Producto' });
+    await screen.findByRole('textbox', { name: 'Nombre en la cotización' });
     expect(screen.queryByRole('textbox', { name: 'Valor unitario' })).not.toBeInTheDocument();
     expect(screen.queryByText('Hoja de costos')).not.toBeInTheDocument();
     expect(screen.getByText('El precio lo define el analista de costos.')).toBeInTheDocument();
@@ -90,9 +90,9 @@ describe('medidas', () => {
     const user = userEvent.setup();
     renderApp(NEW_STANDARD_QUOTE, as(USER_IDS.advisor));
     await user.click((await screen.findAllByRole('button', { name: 'Agregar ítem' }))[0]!);
-    await screen.findByRole('textbox', { name: 'Producto' });
+    await screen.findByRole('textbox', { name: 'Nombre en la cotización' });
     await choose(user, 'Producto del catálogo', 'Carrito');
-    expect(screen.getByRole('textbox', { name: 'Producto' })).toHaveValue('Carrito');
+    expect(screen.getByRole('textbox', { name: 'Nombre en la cotización' })).toHaveValue('Carrito');
     expect(screen.getAllByText('Producto interno').length).toBeGreaterThan(0);
     const subItems = screen.getAllByRole('textbox', { name: 'Sub-ítem' });
     expect(subItems.map((input) => (input as HTMLInputElement).value)).toEqual([

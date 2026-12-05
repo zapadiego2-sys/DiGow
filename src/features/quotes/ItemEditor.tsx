@@ -4,6 +4,8 @@ import { availableSubItems, linkedSubItems, type CatalogSubItem } from '@/domain
 import {
   createEmptySubItem,
   itemLineTotal,
+  itemMeasures,
+  MAX_ITEM_PHOTOS,
   type QuoteItem,
   type QuoteSubItem,
 } from '@/domain/quote';
@@ -13,7 +15,7 @@ import { createId } from '@/shared/lib/id';
 import { Badge } from '@/shared/ui/Badge';
 import { FormField } from '@/shared/ui/FormField';
 import { Select } from '@/shared/ui/Select';
-import { PRODUCT_KIND_OPTIONS, productKindLabel } from '../catalog/productLabels';
+import { productKindLabel } from '../catalog/productLabels';
 import { useCatalogItems, useCatalogSubItems } from '../catalog/useCatalog';
 import { formatMoney } from '@/shared/lib/format';
 import { imageFileToDataUrl } from '@/shared/lib/image';
@@ -27,63 +29,93 @@ import {
   CheckboxField,
   CurrencyField,
   NumericField,
-  SelectField,
   TextAreaField,
   TextField,
 } from '../forms/fields';
 
-function PhotoField({ name, alt }: { name: string; alt: string }) {
+/** Fotos del ítem: quedan guardadas dentro del ítem y se ven al abrir la cotización. */
+function PhotosField({ name, title }: { name: string; title: string }) {
   const { control } = useFormContext();
   const { field } = useController({ control, name });
+  const photos = (field.value as string[] | undefined) ?? [];
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const toast = useToast();
+  const room = MAX_ITEM_PHOTOS - photos.length;
+
+  const add = async (files: File[]) => {
+    const accepted = files.slice(0, room);
+    const read = await Promise.allSettled(accepted.map(imageFileToDataUrl));
+    const added = read.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
+    if (added.length > 0) field.onChange([...photos, ...added]);
+    if (added.length < accepted.length) {
+      toast({ tone: 'danger', text: 'No pudimos leer alguna imagen. Prueba con otra.' });
+    }
+    if (files.length > accepted.length) {
+      toast({
+        tone: 'danger',
+        text: `Cada ítem admite hasta ${MAX_ITEM_PHOTOS} fotos. Se agregaron las primeras.`,
+      });
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-sm">
-      <span className="text-label">Foto</span>
-      {field.value ? (
-        <img
-          src={field.value as string}
-          alt={alt}
-          className="h-photo w-full rounded-md border border-border object-photo"
-        />
+    <section aria-label={`Fotos de ${title}`} className="flex flex-col gap-sm">
+      <span className="text-label">Fotos</span>
+      {photos.length === 0 ? (
+        <p className="text-body-sm text-text-muted">Sin fotos.</p>
       ) : (
-        <p className="text-body-sm text-text-muted">Sin foto.</p>
+        <ul className="grid grid-cols-2 gap-sm sm:grid-cols-3">
+          {photos.map((url, index) => (
+            <li key={`${index}-${url.slice(-16)}`} className="flex flex-col gap-xs">
+              <img
+                src={url}
+                alt={`${title}, foto ${index + 1}`}
+                className="aspect-square w-full rounded-md border border-border object-photo"
+              />
+              <Button
+                onClick={() => field.onChange(photos.filter((_, other) => other !== index))}
+                aria-label={`Quitar la foto ${index + 1} de ${title}`}
+              >
+                <Icon name="trash" />
+                Quitar
+              </Button>
+            </li>
+          ))}
+        </ul>
       )}
-      <div className="flex flex-wrap gap-sm">
-        <label htmlFor={inputId} className="sr-only">
-          Elegir foto de {alt}
-        </label>
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="file"
-          accept="image/*"
-          tabIndex={-1}
-          className="sr-only"
-          onChange={async (event) => {
-            const file = event.target.files?.[0];
-            event.target.value = '';
-            if (!file) return;
-            try {
-              field.onChange(await imageFileToDataUrl(file));
-            } catch {
-              toast({ tone: 'danger', text: 'No pudimos leer esa imagen. Prueba con otra.' });
-            }
-          }}
-        />
-        <Button onClick={() => inputRef.current?.click()}>
+      <label htmlFor={inputId} className="sr-only">
+        Elegir fotos de {title}
+      </label>
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="file"
+        accept="image/*"
+        multiple
+        tabIndex={-1}
+        className="sr-only"
+        onChange={(event) => {
+          const files = Array.from(event.target.files ?? []);
+          event.target.value = '';
+          if (files.length > 0) void add(files);
+        }}
+      />
+      <div className="flex flex-wrap items-center gap-sm">
+        <Button onClick={() => inputRef.current?.click()} disabled={room <= 0}>
           <Icon name="upload" />
-          {field.value ? 'Cambiar foto' : 'Agregar foto'}
+          {photos.length === 0 ? 'Agregar fotos' : 'Agregar más fotos'}
         </Button>
-        {field.value ? <Button onClick={() => field.onChange(null)}>Quitar foto</Button> : null}
+        <span className="text-caption text-text-muted">
+          {photos.length} de {MAX_ITEM_PHOTOS}
+        </span>
       </div>
-    </div>
+    </section>
   );
 }
 
-const MANUAL = 'manual';
+/** Medidas que un producto no exige: se vacían para no guardar ceros ni datos de otro producto. */
+const MEASURE_KEYS = ['width', 'height', 'depth'] as const;
 
 function subItemFrom(catalog: CatalogSubItem): QuoteSubItem {
   return {
@@ -96,32 +128,30 @@ function subItemFrom(catalog: CatalogSubItem): QuoteSubItem {
   };
 }
 
-/** Producto del catálogo: trae nombre, tipo, marca predictiva y sus sub-ítems ligados. */
+/**
+ * Producto del catálogo: trae nombre, tipo, medidas exigidas, marca predictiva y sub-ítems
+ * ligados. El tipo solo lo define el catálogo; aquí no se puede cambiar.
+ */
 function CatalogProductField({ path }: { path: string }) {
   const { getValues, setValue } = useFormContext();
   const item = useWatch({ name: path }) as QuoteItem;
   const items = useCatalogItems();
   const subItems = useCatalogSubItems();
-  const options = [
-    { value: MANUAL, label: 'Escribirlo a mano' },
-    ...(items.data ?? [])
-      .filter((product) => product.active || product.id === item.catalogItemId)
-      .map((product) => ({ value: product.id, label: product.name })),
-  ];
+  const options = (items.data ?? [])
+    .filter((product) => product.active || product.id === item.catalogItemId)
+    .map((product) => ({ value: product.id, label: product.name }));
 
   const choose = (id: string) => {
-    const set = (name: string, value: unknown) =>
-      setValue(`${path}.${name}`, value, { shouldDirty: true, shouldValidate: true });
-    if (id === MANUAL) {
-      set('catalogItemId', null);
-      return;
-    }
     const product = items.data?.find((candidate) => candidate.id === id);
     if (!product) return;
+    const set = (name: string, value: unknown) =>
+      setValue(`${path}.${name}`, value, { shouldDirty: true, shouldValidate: true });
     const current = getValues(path) as QuoteItem;
     set('catalogItemId', product.id);
     set('kind', product.kind);
+    set('measures', { ...product.measures });
     set('predictive', product.predictive);
+    for (const key of MEASURE_KEYS) if (!product.measures[key]) set(key, null);
     if (!current.product.trim()) set('product', product.name);
     if (!current.description.trim()) set('description', product.description);
     const missing = linkedSubItems(subItems.data ?? [], product.id).filter(
@@ -133,12 +163,13 @@ function CatalogProductField({ path }: { path: string }) {
   return (
     <FormField
       label="Producto del catálogo"
-      hint="Trae el tipo de producto y los sub-ítems ligados. Puedes editarlo después."
+      hint="Define el tipo de producto y las medidas que se piden."
     >
       {(control) => (
         <Select
           {...control}
-          value={item.catalogItemId ?? MANUAL}
+          value={item.catalogItemId ?? undefined}
+          placeholder="Elige un producto"
           options={options}
           onValueChange={choose}
         />
@@ -148,10 +179,18 @@ function CatalogProductField({ path }: { path: string }) {
 }
 
 /** Medida estándar de la plantilla: se copia al ítem y luego se puede editar. */
-function StandardSizeField({ path, sizes }: { path: string; sizes: readonly StandardSize[] }) {
+function StandardSizeField({
+  path,
+  sizes,
+  shown,
+}: {
+  path: string;
+  sizes: readonly StandardSize[];
+  shown: ItemMeasures;
+}) {
   const { setValue } = useFormContext();
   const [chosen, setChosen] = useState<string | undefined>(undefined);
-  if (sizes.length === 0) return null;
+  if (sizes.length === 0 || !MEASURE_KEYS.some((key) => shown[key])) return null;
   return (
     <FormField label="Medida estándar" hint="Copia las medidas al ítem; puedes ajustarlas.">
       {(control) => (
@@ -164,7 +203,7 @@ function StandardSizeField({ path, sizes }: { path: string; sizes: readonly Stan
             const size = sizes.find((candidate) => candidate.id === id);
             if (!size) return;
             setChosen(id);
-            for (const key of ['width', 'height', 'depth'] as const) {
+            for (const key of MEASURE_KEYS.filter((measure) => shown[measure])) {
               setValue(`${path}.${key}`, size[key], { shouldDirty: true, shouldValidate: true });
             }
           }}
@@ -259,7 +298,7 @@ function SubItemsSection({ path, showCosts }: { path: string; showCosts: boolean
 
 interface ItemEditorProps {
   index: number;
-  /** Medidas que pide la plantilla de la cotización. */
+  /** Medidas que pide la plantilla; el producto del catálogo las reemplaza. */
   measures: ItemMeasures;
   standardSizes: readonly StandardSize[];
   measureUnit: LengthUnit;
@@ -280,6 +319,8 @@ export function ItemEditor({
   const item = useWatch({ name: path }) as QuoteItem;
   const [confirming, setConfirming] = useState(false);
   const title = item.product || `Ítem ${index + 1}`;
+  const shown = itemMeasures(item, measures);
+  const withoutMeasures = !MEASURE_KEYS.some((key) => shown[key]);
 
   return (
     <Card className="flex flex-col gap-md" aria-label={title}>
@@ -292,27 +333,22 @@ export function ItemEditor({
           <Icon name="trash" />
         </IconButton>
       </div>
-      <div className="grid gap-md sm:grid-cols-2">
-        <CatalogProductField path={path} />
-        <SelectField
-          name={`${path}.kind`}
-          label="Tipo de producto"
-          placeholder="Sin clasificar"
-          options={PRODUCT_KIND_OPTIONS}
-        />
-      </div>
-      <TextField name={`${path}.product`} label="Producto" />
+      <CatalogProductField path={path} />
+      <TextField name={`${path}.product`} label="Nombre en la cotización" />
       <TextAreaField name={`${path}.description`} label="Descripción" />
-      <PhotoField name={`${path}.photoUrl`} alt={title} />
-      <StandardSizeField path={path} sizes={standardSizes} />
+      <PhotosField name={`${path}.photos`} title={title} />
+      <StandardSizeField path={path} sizes={standardSizes} shown={shown} />
+      {withoutMeasures ? (
+        <p className="text-body-sm text-text-muted">Este producto no requiere medidas.</p>
+      ) : null}
       <div className="grid grid-cols-2 gap-md sm:grid-cols-3">
-        {measures.width ? (
+        {shown.width ? (
           <NumericField name={`${path}.width`} label={`Ancho (${measureUnit})`} />
         ) : null}
-        {measures.height ? (
+        {shown.height ? (
           <NumericField name={`${path}.height`} label={`Alto (${measureUnit})`} />
         ) : null}
-        {measures.depth ? (
+        {shown.depth ? (
           <NumericField name={`${path}.depth`} label={`Profundidad (${measureUnit})`} />
         ) : null}
         <NumericField name={`${path}.quantity`} label="Cantidad" />

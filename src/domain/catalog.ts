@@ -1,3 +1,6 @@
+import type { QuoteItem } from './quote';
+import type { ItemMeasures } from './template';
+
 /** Interno: se fabrica en la empresa. Externo: se compra o terceriza. Híbrido: combina ambos. */
 export const productKinds = ['internal', 'external', 'hybrid'] as const;
 export type ProductKind = (typeof productKinds)[number];
@@ -7,6 +10,8 @@ export interface CatalogItem {
   name: string;
   description: string;
   kind: ProductKind;
+  /** Medidas que el ítem muestra y exige. Todas en false: el producto no lleva medidas. */
+  measures: ItemMeasures;
   /** Si cuenta para el modelo predictivo: buscar parecidos y recibir sugerencias del historial. */
   predictive: boolean;
   active: boolean;
@@ -43,4 +48,20 @@ export function availableSubItems(
   return subItems.filter(
     (sub) => sub.active && (sub.parentItemId === null || sub.parentItemId === itemId),
   );
+}
+
+type Classified = Pick<QuoteItem, 'catalogItemId' | 'kind' | 'measures'>;
+
+/**
+ * El tipo y las medidas exigidas de un ítem salen de su producto del catálogo, nunca de lo que
+ * envíe el formulario. Sin producto, o con uno que ya no existe, el ítem queda sin clasificar y
+ * conserva las medidas que traía.
+ */
+export function classifyFromCatalog<T extends Classified>(
+  item: T,
+  catalog: readonly CatalogItem[],
+): T {
+  const product = catalog.find((candidate) => candidate.id === item.catalogItemId);
+  if (!product) return { ...item, kind: null };
+  return { ...item, kind: product.kind, measures: { ...product.measures } };
 }

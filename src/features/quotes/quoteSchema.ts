@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { productKinds } from '@/domain/catalog';
 import type { ConditionsRef } from '@/domain/conditions';
 import { formulaLineCost } from '@/domain/cost';
-import { quoteStatuses } from '@/domain/quote';
+import { MAX_ITEM_PHOTOS, quoteStatuses } from '@/domain/quote';
 import { lengthUnits } from '@/domain/units';
 import { isFieldValueMissing, templateFieldTypes, type QuoteTemplateRef } from '@/domain/template';
 import type { QuoteWorkflowState } from '@/domain/workflow';
@@ -74,10 +74,11 @@ const itemSchema = z.object({
   id: z.string(),
   catalogItemId: z.string().nullable(),
   kind: z.enum(productKinds).nullable(),
+  measures: z.object({ width: z.boolean(), height: z.boolean(), depth: z.boolean() }).nullable(),
   predictive: z.boolean(),
   product: z.string().trim().min(1, 'Escribe el producto.'),
   description: z.string(),
-  photoUrl: z.string().nullable(),
+  photos: z.array(z.string()).max(MAX_ITEM_PHOTOS, `Máximo ${MAX_ITEM_PHOTOS} fotos por ítem.`),
   width: optionalAmount(),
   height: optionalAmount(),
   depth: optionalAmount(),

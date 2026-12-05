@@ -172,7 +172,7 @@ describe('archivo de referencia', () => {
 
   it('usa la foto del ítem y no el logo ni la captura externa', async () => {
     const { draft } = await importer.import(fixtureFile());
-    const photo = draft.items[0]!.photoUrl!;
+    const photo = draft.items[0]!.photos[0]!;
     expect(photo.startsWith('data:image/png;base64,')).toBe(true);
     const expected = readFileSync('public/seed/carrito-ejemplo.png').toString('base64');
     expect(photo.split(',')[1]).toBe(expected);

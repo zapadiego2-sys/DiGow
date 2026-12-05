@@ -15,6 +15,7 @@ Son obligatorias. Si una tarea choca con una regla, pregunta antes de continuar.
 - Toda pantalla, salvo ingresar, exige sesión. Cada sección exige su permiso, y la interfaz oculta lo que el rol no permite.
 - Sin el permiso `quotes.costing` no se muestran ni se editan hoja de costos, costo, utilidad, valor unitario ni IVA, y los hooks entregan la cotización sin costos (`withoutCosts`). Al guardar, `mergeRestrictedEdit` conserva los costos y precios guardados.
 - El asesor de una cotización es quien la crea. Solo `quotes.assignAdvisor` lo cambia.
+- El tipo de producto y las medidas exigidas salen del catálogo. El formulario no los cambia y el repositorio (luego la API) los reescribe desde el catálogo al guardar; también descarta precios y costos de quien no tiene `quotes.costing`.
 - Un paso con validación (`gate`) no avanza si falta algo: el panel lo lista y el servicio lo rechaza con `gate-incomplete`.
 - Mientras un flujo está abierto, solo el responsable del paso edita la cotización; los demás la consultan. `quotes.editAll` puede editar siempre.
 - Devolver una cotización exige un motivo. Cada movimiento queda en el historial.
@@ -80,7 +81,7 @@ Son obligatorias. Si una tarea choca con una regla, pregunta antes de continuar.
 - Mobile-first desde 360 px, sin scroll horizontal de página.
 - Accesibilidad WCAG 2.1 AA: teclado, foco visible, etiquetas y objetivos táctiles de al menos 44 px.
 - Interfaz en español con formato `es-CO` y pesos colombianos sin decimales. Código en inglés.
-- En Windows, las pruebas se ejecutan desde PowerShell en `C:\work\...`. Desde Git Bash (`/c/...`) Vitest carga dos copias de sí mismo y todas las suites fallan antes de empezar.
+- En Windows, las pruebas se ejecutan con la unidad en mayúscula: desde PowerShell en `C:\work\...` o desde Git Bash con `cd C:/work/...`. Con `/c/...` Vitest carga dos copias de sí mismo y todas las suites fallan antes de empezar.
 
 ## Diseño
 

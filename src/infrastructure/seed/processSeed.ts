@@ -274,6 +274,7 @@ export const CATALOG_IDS = {
   counter: 'cat-exhibidor',
   sign: 'cat-aviso',
   stand: 'cat-stand',
+  brochure: 'cat-portafolletos',
 } as const;
 
 export function seedCatalogItems(): CatalogItem[] {
@@ -283,6 +284,7 @@ export function seedCatalogItems(): CatalogItem[] {
       name: 'Carrito',
       description: 'Carrito de punto de venta fabricado en taller.',
       kind: 'internal',
+      measures: { ...ALL_MEASURES },
       predictive: true,
       active: true,
     },
@@ -291,6 +293,7 @@ export function seedCatalogItems(): CatalogItem[] {
       name: 'Exhibidor de mostrador',
       description: 'Exhibidor pequeño para mostrador o vitrina.',
       kind: 'internal',
+      measures: { ...ALL_MEASURES },
       predictive: true,
       active: true,
     },
@@ -299,6 +302,7 @@ export function seedCatalogItems(): CatalogItem[] {
       name: 'Aviso impreso',
       description: 'Impresión tercerizada en gran formato.',
       kind: 'external',
+      measures: { ...ALL_MEASURES },
       predictive: true,
       active: true,
     },
@@ -307,6 +311,16 @@ export function seedCatalogItems(): CatalogItem[] {
       name: 'Stand modular',
       description: 'Estructura propia con piezas compradas a terceros.',
       kind: 'hybrid',
+      measures: { ...ALL_MEASURES },
+      predictive: true,
+      active: true,
+    },
+    {
+      id: CATALOG_IDS.brochure,
+      name: 'Portafolletos',
+      description: 'Portafolletos acrílico de mostrador.',
+      kind: 'external',
+      measures: { width: false, height: false, depth: false },
       predictive: true,
       active: true,
     },

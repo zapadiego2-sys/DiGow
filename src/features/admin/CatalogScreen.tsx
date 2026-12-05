@@ -9,6 +9,7 @@ import {
   type CatalogSubItem,
   type CatalogSubItemDraft,
 } from '@/domain/catalog';
+import { ALL_MEASURES } from '@/domain/template';
 import { formatNumber } from '@/shared/lib/format';
 import { Badge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
@@ -26,12 +27,13 @@ import {
 } from '../catalog/useCatalog';
 import {
   CheckboxField,
+  MeasuresFieldset,
   NumericField,
   SelectField,
   TextAreaField,
   TextField,
 } from '../forms/fields';
-import { PRODUCT_KIND_OPTIONS, productKindLabel } from '../catalog/productLabels';
+import { measuresLabel, PRODUCT_KIND_OPTIONS, productKindLabel } from '../catalog/productLabels';
 import { errorMessage } from '../services/errorMessages';
 import { QueryError } from '../services/QueryError';
 
@@ -41,6 +43,7 @@ const itemSchema = z.object({
   name: z.string().trim().min(1, 'Escribe el nombre.'),
   description: z.string().trim(),
   kind: z.enum(productKinds, 'Elige el tipo de producto.'),
+  measures: z.object({ width: z.boolean(), height: z.boolean(), depth: z.boolean() }),
   predictive: z.boolean(),
   active: z.boolean(),
 });
@@ -87,6 +90,7 @@ function ItemDialog({ item, onClose }: { item: CatalogItem | null; onClose: () =
       name: '',
       description: '',
       kind: 'internal',
+      measures: { ...ALL_MEASURES },
       predictive: true,
       active: true,
     },
@@ -111,6 +115,10 @@ function ItemDialog({ item, onClose }: { item: CatalogItem | null; onClose: () =
           <TextField name="name" label="Nombre" />
           <TextAreaField name="description" label="Descripción (opcional)" />
           <SelectField name="kind" label="Tipo de producto" options={PRODUCT_KIND_OPTIONS} />
+          <MeasuresFieldset
+            legend="Medidas que exige"
+            hint="El ítem muestra y valida solo estas. Sin ninguna, se cotiza sin medidas."
+          />
           <CheckboxField
             name="predictive"
             label="Aplica para el modelo predictivo"
@@ -236,6 +244,7 @@ export function CatalogScreen() {
       ),
     },
     { key: 'kind', header: 'Tipo', cell: (item) => productKindLabel(item.kind) },
+    { key: 'measures', header: 'Medidas', cell: (item) => measuresLabel(item.measures) },
     {
       key: 'subs',
       header: 'Sub-ítems ligados',

@@ -6,7 +6,8 @@ import { createMemoryStore } from '@/infrastructure/mock/storage';
 import { USER_IDS } from '@/infrastructure/seed/accessSeed';
 import { seedQuotes, SEED_IDS } from '@/infrastructure/seed/seedData';
 import { describeCrudContract } from '../contracts/repositories.contract';
-import { instant } from '../features/helpers';
+import { createEmptyItem, createEmptyQuoteDraft } from '@/domain/quote';
+import { instant, signedInStore } from '../features/helpers';
 
 const services = () => createMockServices(createMemoryStore(), instant);
 const rule = (code: string) => expect.objectContaining({ name: RuleError.name, code });
@@ -37,6 +38,7 @@ describeCrudContract(
       name: 'Producto',
       description: '',
       kind: 'hybrid' as const,
+      measures: { width: true, height: false, depth: false },
       predictive: true,
       active: true,
     },
@@ -148,13 +150,13 @@ describe('validaciones al mover el flujo', () => {
     const request = await quoteReader.get(SEED_IDS.request);
     await quoteWriter.update({
       ...request,
-      items: request.items.map((item) => ({ ...item, kind: null, depth: null })),
+      items: request.items.map((item) => ({ ...item, catalogItemId: null, depth: null })),
     });
     await expect(quoteWorkflow.advance(SEED_IDS.request, USER_IDS.analyst, '')).rejects.toEqual(
       expect.objectContaining({
         code: 'gate-incomplete',
         details: [
-          'Carrito de exhibición: clasifica el tipo de producto.',
+          'Carrito de exhibición: elige un producto del catálogo.',
           'Carrito de exhibición: falta la profundidad.',
         ],
       }),
@@ -282,5 +284,119 @@ describe('migraciones de datos guardados', () => {
     });
     expect((await templateCatalog.list())[0]).not.toHaveProperty('conditions');
     expect((await workflowCatalog.list())[0]!.steps[0]).toMatchObject({ gate: 'none' });
+  });
+});
+
+describe('reglas que el repositorio aplica como lo haría el servidor', () => {
+  const asUser = (userId: string) => createMockServices(signedInStore(userId), instant);
+  const fixedLine = {
+    id: 'l',
+    kind: 'fixed' as const,
+    label: 'Impresión',
+    note: '',
+    materialId: null,
+    value: 30000,
+  };
+
+  it('el tipo y las medidas del ítem salen del catálogo, no de lo que se envía', async () => {
+    const { quoteWriter } = asUser(USER_IDS.analyst);
+    const created = await quoteWriter.create({
+      ...createEmptyQuoteDraft('2026-12-05'),
+      client: 'X',
+      items: [
+        { ...createEmptyItem('a'), catalogItemId: 'cat-carrito', kind: 'hybrid' },
+        { ...createEmptyItem('b'), catalogItemId: 'cat-portafolletos', kind: 'internal' },
+        { ...createEmptyItem('c'), kind: 'external' },
+      ],
+    });
+    expect(created.items.map((item) => item.kind)).toEqual(['internal', 'external', null]);
+    expect(created.items[1]!.measures).toEqual({ width: false, height: false, depth: false });
+  });
+
+  it('el cotizador no guarda precios ni costos en una cotización nueva', async () => {
+    const { quoteWriter } = asUser(USER_IDS.advisor);
+    const created = await quoteWriter.create({
+      ...createEmptyQuoteDraft('2026-12-05'),
+      client: 'X',
+      items: [
+        {
+          ...createEmptyItem('a'),
+          catalogItemId: 'cat-aviso',
+          unitPrice: 1000,
+          costLines: [fixedLine],
+          internalNotes: ['nota'],
+        },
+      ],
+    });
+    expect(created.items[0]).toMatchObject({ unitPrice: null, costLines: [], internalNotes: [] });
+  });
+
+  it('el cotizador no cambia precios, costos, IVA ni tipo al editar', async () => {
+    const { quoteReader, quoteWriter } = asUser(USER_IDS.advisor);
+    const cart = await quoteReader.get(SEED_IDS.cart);
+    const saved = await quoteWriter.update({
+      ...cart,
+      vatRate: 0,
+      contact: 'Otra persona',
+      items: cart.items.map((item) => ({
+        ...item,
+        kind: 'external' as const,
+        unitPrice: 1,
+        costLines: [fixedLine],
+      })),
+    });
+    expect(saved.contact).toBe('Otra persona');
+    expect(saved.vatRate).toBe(cart.vatRate);
+    expect(saved.items[0]).toMatchObject({
+      kind: 'internal',
+      unitPrice: cart.items[0]!.unitPrice,
+      costLines: cart.items[0]!.costLines,
+    });
+  });
+
+  it('el analista sí guarda precios y costos', async () => {
+    const { quoteReader, quoteWriter } = asUser(USER_IDS.analyst);
+    const cart = await quoteReader.get(SEED_IDS.cart);
+    const saved = await quoteWriter.update({
+      ...cart,
+      items: cart.items.map((item) => ({ ...item, unitPrice: 1, costLines: [fixedLine] })),
+    });
+    expect(saved.items[0]).toMatchObject({ unitPrice: 1, costLines: [fixedLine] });
+  });
+});
+
+describe('fotos y medidas por producto en datos guardados', () => {
+  it('cotizaciones v3: la foto única pasa a la lista y las medidas quedan de la plantilla', async () => {
+    const store = createMemoryStore();
+    const v3 = seedQuotes().map((quote) => ({
+      ...quote,
+      items: quote.items.map(({ photos, measures, ...item }) => {
+        void measures;
+        return { ...item, photoUrl: photos[0] ?? null };
+      }),
+    }));
+    store.setItem('cotizador:quotes:v3', JSON.stringify(v3));
+    const { quoteReader } = createMockServices(store, instant);
+    const cart = await quoteReader.get(SEED_IDS.cart);
+    expect(cart.items[0]!.photos).toHaveLength(1);
+    expect(cart.items[0]!.measures).toBeNull();
+    expect((await quoteReader.get(SEED_IDS.request)).items[0]!.photos).toEqual([]);
+    expect(store.getItem('cotizador:quotes:v3')).toBeNull();
+  });
+
+  it('productos v1: exigen todas las medidas, como antes', async () => {
+    const store = createMemoryStore();
+    store.setItem(
+      'cotizador:catalog-items:v1',
+      JSON.stringify([
+        { id: 'p', name: 'P', description: '', kind: 'internal', predictive: true, active: true },
+      ]),
+    );
+    const { productCatalog } = createMockServices(store, instant);
+    expect((await productCatalog.listItems())[0]!.measures).toEqual({
+      width: true,
+      height: true,
+      depth: true,
+    });
   });
 });

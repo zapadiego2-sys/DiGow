@@ -24,6 +24,7 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { useToast } from '@/shared/ui/Toast';
 import {
   CheckboxField,
+  MeasuresFieldset,
   LinesField,
   NumericField,
   PercentField,
@@ -481,14 +482,10 @@ function TemplateFormView({ id, initial }: { id: string | null; initial: QuoteTe
               hint="Una plantilla inactiva no se ofrece al crear."
             />
           </div>
-          <fieldset className="flex flex-col">
-            <legend className="text-label">Medidas de cada ítem</legend>
-            <div className="grid sm:grid-cols-3">
-              <CheckboxField name="measures.width" label="Ancho" />
-              <CheckboxField name="measures.height" label="Alto" />
-              <CheckboxField name="measures.depth" label="Profundidad" />
-            </div>
-          </fieldset>
+          <MeasuresFieldset
+            legend="Medidas de cada ítem"
+            hint="Se usan en los ítems sin producto del catálogo; el producto define las suyas."
+          />
           <SelectField
             name="measureUnit"
             label="Unidad de las medidas"

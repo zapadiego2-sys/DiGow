@@ -217,18 +217,41 @@ describe('sub-ítems', () => {
 describe('validaciones de los pasos', () => {
   const [cart] = seedQuotes() as [Quote];
 
-  it('aprobar medidas exige producto, tipo, cantidad y las medidas de la plantilla', () => {
+  it('aprobar medidas exige producto del catálogo, cantidad y las medidas de la plantilla', () => {
     expect(gateProblems('measures', cart)).toEqual([]);
     const incomplete: Quote = {
       ...cart,
-      items: [{ ...cart.items[0]!, kind: null, depth: null, quantity: null }],
+      items: [{ ...cart.items[0]!, measures: null, kind: null, depth: null, quantity: null }],
     };
     expect(gateProblems('measures', incomplete)).toEqual([
-      'Carrito de ejemplo: clasifica el tipo de producto.',
+      'Carrito de ejemplo: elige un producto del catálogo.',
       'Carrito de ejemplo: escribe la cantidad.',
       'Carrito de ejemplo: falta la profundidad.',
     ]);
     expect(gateProblems('measures', { ...cart, items: [] })).toEqual(['Agrega al menos un ítem.']);
+  });
+
+  it('un producto sin medidas aprueba sin dimensiones y se validan solo las que exige', () => {
+    const withoutMeasures: Quote = {
+      ...cart,
+      items: [
+        {
+          ...cart.items[0]!,
+          measures: { width: false, height: false, depth: false },
+          width: null,
+          height: null,
+          depth: null,
+        },
+      ],
+    };
+    expect(gateProblems('measures', withoutMeasures)).toEqual([]);
+    const onlyWidth: Quote = {
+      ...cart,
+      items: [
+        { ...withoutMeasures.items[0]!, measures: { width: true, height: false, depth: false } },
+      ],
+    };
+    expect(gateProblems('measures', onlyWidth)).toEqual(['Carrito de ejemplo: falta el ancho.']);
   });
 
   it('aprobar costos exige además hoja de costos y precio de venta', () => {

@@ -69,7 +69,7 @@ async function startItem(user: ReturnType<typeof userEvent.setup>, description: 
   const result = renderApp(NEW_STANDARD_QUOTE);
   await user.type(await screen.findByRole('textbox', { name: 'Cliente' }), 'ACME');
   await user.click(screen.getAllByRole('button', { name: 'Agregar ítem' })[0]!);
-  await user.type(await screen.findByRole('textbox', { name: 'Producto' }), 'Stand');
+  await user.type(await screen.findByRole('textbox', { name: 'Nombre en la cotización' }), 'Stand');
   await user.type(screen.getByRole('textbox', { name: 'Descripción' }), description);
   await waitFor(() =>
     expect(

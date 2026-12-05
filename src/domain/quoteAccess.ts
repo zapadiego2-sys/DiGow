@@ -41,7 +41,10 @@ export function withoutCosts(quote: Quote): Quote {
  * Une lo que editó alguien sin permiso de costos con lo guardado: los costos, los precios,
  * las notas internas y el IVA quedan como estaban. Un ítem nuevo llega sin costos ni precio.
  */
-export function mergeRestrictedEdit(stored: Quote, edited: Quote): Quote {
+export function mergeRestrictedEdit<T extends Pick<Quote, 'items' | 'vatRate'>>(
+  stored: Pick<Quote, 'items' | 'vatRate'>,
+  edited: T,
+): T {
   return {
     ...edited,
     vatRate: stored.vatRate,
@@ -59,4 +62,9 @@ export function mergeRestrictedEdit(stored: Quote, edited: Quote): Quote {
       };
     }),
   };
+}
+
+/** Un borrador nuevo de alguien sin permiso de costos: sin precios, costos ni notas internas. */
+export function restrictedDraft<T extends Pick<Quote, 'items' | 'vatRate'>>(draft: T): T {
+  return mergeRestrictedEdit({ items: [], vatRate: draft.vatRate }, draft);
 }

@@ -34,7 +34,12 @@ const columns: DataTableColumn<ClientQuoteItem>[] = [
     key: 'measures',
     header: 'Ancho × alto × prof.',
     numeric: true,
-    cell: (item) => [item.width, item.height, item.depth].map(formatNumber).join(' × '),
+    cell: (item) => {
+      const measures = [item.width, item.height, item.depth];
+      // Un producto sin medidas no muestra una fila de guiones.
+      if (measures.every((value) => value === null)) return 'No aplica';
+      return measures.map(formatNumber).join(' × ');
+    },
   },
   { key: 'quantity', header: 'Cant.', numeric: true, cell: (item) => formatNumber(item.quantity) },
   {

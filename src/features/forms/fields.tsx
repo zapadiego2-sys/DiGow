@@ -169,3 +169,18 @@ export function SelectField<T extends string>({
     </FormField>
   );
 }
+
+/** Casillas de ancho, alto y profundidad de un objeto `measures` del formulario. */
+export function MeasuresFieldset({ legend, hint }: { legend: string; hint?: string }) {
+  return (
+    <fieldset className="flex flex-col">
+      <legend className="text-label">{legend}</legend>
+      {hint ? <p className="text-body-sm text-text-muted">{hint}</p> : null}
+      <div className="grid sm:grid-cols-3">
+        <CheckboxField name="measures.width" label="Ancho" />
+        <CheckboxField name="measures.height" label="Alto" />
+        <CheckboxField name="measures.depth" label="Profundidad" />
+      </div>
+    </fieldset>
+  );
+}
